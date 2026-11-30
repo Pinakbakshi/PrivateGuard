@@ -135,3 +135,7 @@ Protects against accidental disclosure to an AI tool when tool access is correct
 ## License
 
 MIT. See `LICENSE`.
+
+## Portfolio context
+
+PrivateGuard is presented as a local-first security-sensitive prototype. Its security model and explicit non-goals above are part of the project documentation: it is not an independently audited security product and must not be treated as the only control protecting production secrets or regulated information.
