@@ -33,7 +33,7 @@ final class Argon2idProviderTests: XCTestCase {
         let provider = LibsodiumArgon2idProvider()
         let deriver = VaultPasswordKeyDeriver(provider: provider)
         let password = "PrivateGuard Argon2id provider test vector"
-        let salt = Data((0...15).map(UInt8.init))
+        let salt = Data((0...15).map { UInt8($0) })
         let parameters = VaultKDFParameters(memoryKiB: 65_536, iterations: 3, parallelism: 1)
 
         let derived = try deriver.derive(password: password, salt: salt, parameters: parameters)
@@ -47,7 +47,7 @@ final class Argon2idProviderTests: XCTestCase {
         let provider = LibsodiumArgon2idProvider()
         XCTAssertThrowsError(try provider.deriveKey(
             password: Data("synthetic password".utf8),
-            salt: Data((0...15).map(UInt8.init)),
+            salt: Data((0...15).map { UInt8($0) }),
             memoryKiB: 65_536,
             iterations: 3,
             parallelism: 2
@@ -122,7 +122,7 @@ final class CredentialCipherTests: XCTestCase {
     }
 
     func testPythonReferenceCiphertextCanBeDecryptedByCryptoKit() throws {
-        let rootKey = Data((0...31).map(UInt8.init))
+        let rootKey = Data((0...31).map { UInt8($0) })
         let fixture = EncryptedCredentialRecord(
             nonceB64: "AAECAwQFBgcICQoL",
             ciphertextB64: "J3Ao1C9HhY3RnOv8BAA/UWMcjCQPacd8VGG2lM/kuOwO8jBNemw3koUJntr26VnIXH2Fmy46lKjJU2DQB8DZMOYQFGINQuuqhYa/xIvm",
