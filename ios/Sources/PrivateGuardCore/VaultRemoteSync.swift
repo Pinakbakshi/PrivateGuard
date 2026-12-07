@@ -125,7 +125,7 @@ public struct VaultRemoteSync {
         }
 
         return VaultRemoteSnapshot(
-            profile: VaultPasswordProfile(kdfAlgorithm: remoteProfile.kdfAlgorithm.capitalized,
+            profile: VaultPasswordProfile(kdfAlgorithm: "Argon2id",
                 kdfSaltB64: remoteProfile.kdfSaltB64,
                 kdfParameters: VaultKDFProfile(
                     memoryKiB: remoteProfile.kdfParameters.memoryKiB,
