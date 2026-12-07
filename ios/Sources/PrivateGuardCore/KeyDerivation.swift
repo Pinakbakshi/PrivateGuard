@@ -1,8 +1,11 @@
 import Foundation
 
-public enum KeyDerivationError: Error {
+public enum KeyDerivationError: Error, Equatable {
     case providerNotConfigured
     case invalidSalt
+    case invalidParameters
+    case invalidPasswordLength
+    case invalidOutput
 }
 
 /// Argon2id is deliberately an injected, audited provider.
@@ -11,7 +14,7 @@ public protocol Argon2idKeyDeriving: Sendable {
     func deriveKey(password: Data, salt: Data, memoryKiB: Int, iterations: Int, parallelism: Int) throws -> Data
 }
 
-public struct VaultKDFParameters: Codable, Sendable {
+public struct VaultKDFParameters: Codable, Sendable, Equatable {
     public let algorithm = "Argon2id"
     public let memoryKiB: Int
     public let iterations: Int
@@ -24,6 +27,14 @@ public struct VaultKDFParameters: Codable, Sendable {
         self.iterations = iterations
         self.parallelism = parallelism
     }
+
+    /// Reject malformed or attacker-controlled KDF settings before allocating memory.
+    public var isWithinSafeBounds: Bool {
+        (16_384...262_144).contains(memoryKiB)
+            && (1...10).contains(iterations)
+            && (1...8).contains(parallelism)
+            && memoryKiB >= 8 * parallelism
+    }
 }
 
 public struct VaultPasswordKeyDeriver: Sendable {
@@ -32,14 +43,19 @@ public struct VaultPasswordKeyDeriver: Sendable {
 
     public func derive(password: String, salt: Data, parameters: VaultKDFParameters = .recommended) throws -> Data {
         guard salt.count >= 16 else { throw KeyDerivationError.invalidSalt }
+        guard parameters.isWithinSafeBounds else { throw KeyDerivationError.invalidParameters }
+        let passwordData = Data(password.utf8)
+        guard !passwordData.isEmpty, passwordData.count <= 1_024 else {
+            throw KeyDerivationError.invalidPasswordLength
+        }
         let result = try provider.deriveKey(
-            password: Data(password.utf8),
+            password: passwordData,
             salt: salt,
             memoryKiB: parameters.memoryKiB,
             iterations: parameters.iterations,
             parallelism: parameters.parallelism
         )
-        guard result.count == 32 else { throw KeyDerivationError.providerNotConfigured }
+        guard result.count == 32 else { throw KeyDerivationError.invalidOutput }
         return result
     }
 }
