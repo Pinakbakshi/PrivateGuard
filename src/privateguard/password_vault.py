@@ -85,7 +85,8 @@ def unlock_with_recovery(recovery_key: str, envelope: dict[str, str]) -> bytes:
     return _unwrap_key(envelope, key, b"privateguard:vault-root:recovery:v1")
 
 def _derive_index_key(root_key: bytes) -> bytes:
-    return HKDF(algorithm=hashes.SHA256(), length=32, salt=None,
+    return HKDF(algorithm=hashes.SHA256(), length=32,
+        salt=b"privateguard:index-salt:v1",
         info=b"privateguard:domain-index:v1").derive(root_key)
 
 def domain_lookup_hmac(root_key: bytes, domain: str) -> str:
