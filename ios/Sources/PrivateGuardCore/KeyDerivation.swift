@@ -46,7 +46,8 @@ public struct VaultPasswordKeyDeriver: Sendable {
     public func derive(password: String, salt: Data, parameters: VaultKDFParameters = .recommended) throws -> Data {
         guard salt.count >= 16 else { throw KeyDerivationError.invalidSalt }
         guard parameters.isWithinSafeBounds else { throw KeyDerivationError.invalidParameters }
-        let passwordData = Data(password.utf8)
+        var passwordData = Data(password.utf8)
+        defer { passwordData.resetBytes(in: 0..<passwordData.count) }
         guard !passwordData.isEmpty, passwordData.count <= 1_024 else {
             throw KeyDerivationError.invalidPasswordLength
         }
