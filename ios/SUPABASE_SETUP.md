@@ -28,4 +28,4 @@ The publishable key is intended for client applications and does not bypass RLS.
 
 ## Security gate
 
-The Argon2id provider remains fail-closed until the selected implementation is integrated and verified against RFC 9106 test vectors on supported iOS devices. KDF parameters received from remote storage are bounds-checked before use. There is no PBKDF2 fallback.
+The iOS core now includes a libsodium-backed Argon2id v1.3 provider (`LibsodiumArgon2idProvider`) and a CryptoKit vault bootstrap/recovery flow. The provider is configured for Argon2id with one lane, 65,536 KiB memory and three iterations to match the Python reference. A shared known-answer test is included; it still needs to pass on the macOS GitHub Actions runner and be exercised on supported physical iOS devices before production use. KDF parameters received from remote storage are bounds-checked before use. There is no PBKDF2 fallback.
