@@ -49,7 +49,8 @@ public enum CredentialCipher {
         }
 
         let dek = SymmetricKey(size: .bits256)
-        let dekData = dek.withUnsafeBytes { Data($0) }
+        var dekData = dek.withUnsafeBytes { Data($0) }
+        defer { dekData.resetBytes(in: 0..<dekData.count) }
         let rootKey = SymmetricKey(data: vaultRootKey)
         let plaintext = try JSONEncoder().encode(payload)
 
@@ -93,7 +94,8 @@ public enum CredentialCipher {
 
         let rootKey = SymmetricKey(data: vaultRootKey)
         let dekAAD = Data("privateguard:credential-dek:\(credentialID):v1".utf8)
-        let dekData = try unwrap(record.dekEnvelope, with: rootKey, aad: dekAAD)
+        var dekData = try unwrap(record.dekEnvelope, with: rootKey, aad: dekAAD)
+        defer { dekData.resetBytes(in: 0..<dekData.count) }
         guard dekData.count == 32 else { throw CredentialCipherError.malformedEnvelope }
 
         do {
