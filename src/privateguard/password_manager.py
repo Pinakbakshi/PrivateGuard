@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -42,10 +43,18 @@ class LocalPasswordVault:
             """)
             db.execute("create index if not exists credentials_domain_idx on credentials(domain_lookup_hmac) where deleted_at is null")
 
+    @contextmanager
     def _connect(self):
         db = sqlite3.connect(self.path)
         db.row_factory = sqlite3.Row
-        return db
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
 
     def create(self, master_password: str) -> str:
         """Initialize once and return the one-time recovery key."""
