@@ -35,3 +35,19 @@ This directory defines the native iOS deliverable boundary. The Python vault mod
 - Offline autofill from local encrypted cache.
 - Extension cancellation, timeout, app backgrounding and device lock.
 - Recovery on a second device and revoked-device sync.
+
+
+## iOS build workspace
+
+This directory contains a Swift Package core and app/extension source scaffolds:
+- `Package.swift`: iOS 17+ Swift Package manifest.
+- `Sources/PrivateGuardCore/VaultCrypto.swift`: CryptoKit AES-256-GCM.
+- `Sources/PrivateGuardCore/KeyDerivation.swift`: explicit Argon2id provider interface; no insecure fallback.
+- `Sources/PrivateGuardCore/DeviceKeychain.swift`: biometric-gated device-only Keychain storage.
+- `Sources/PrivateGuardCore/DomainIndexer.swift`: HKDF-SHA256 and HMAC-SHA256 exact-host lookup tokens.
+- `Sources/PrivateGuardCore/VaultModels.swift`: typed credential models.
+- `Tests/PrivateGuardCoreTests`: authenticated-encryption tests.
+- `App/PrivateGuardApp.swift`: initial SwiftUI shell.
+- `AutoFill/PrivateGuardCredentialProviderViewController.swift`: Authentication Services lifecycle scaffold.
+
+These are source foundations, not a complete signed iOS app. Remaining work includes an Xcode project with separate app and credential-provider extension targets, entitlements, an audited Argon2id implementation, Supabase sync adapter, local encrypted database, full onboarding/unlock UI and physical-device tests. The AutoFill controller intentionally cancels silent requests until interactive unlock is implemented.
