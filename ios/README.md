@@ -15,7 +15,7 @@ open PrivateGuard.xcodeproj
 
 The GitHub Actions workflow generates the project and performs an unsigned iOS Simulator build. Configure your Apple Developer Team, App IDs, capabilities and provisioning profiles in Xcode before installing on a physical device or distributing through TestFlight/App Store.
 
-## Implemented in this increment
+## Implemented
 
 - First-run vault creation with a 12-character minimum master password.
 - Argon2id key derivation and independent password/recovery envelopes.
@@ -25,6 +25,7 @@ The GitHub Actions workflow generates the project and performs an unsigned iOS S
 - Local encrypted JSON cache with complete-file protection; credential titles and secrets are not written to disk.
 - Exact-host keyed HMAC index metadata.
 - Add and list login records. Payloads are decrypted only while unlocked.
+- Supabase ciphertext-only push/pull adapter mapped to the deployed vault schema. The adapter requires an authenticated Supabase session and is not yet connected to the app's onboarding UI.
 
 ## Targets and security boundaries
 
@@ -33,8 +34,6 @@ The GitHub Actions workflow generates the project and performs an unsigned iOS S
 - Shared Keychain access group is declared for both targets. Configure matching App ID capabilities and signing.
 - Supabase URL and publishable key are public client configuration. Never add service-role keys or database passwords to the app.
 
-## Backend and remaining gates
+## Remaining gates
 
-The dedicated Supabase schema is deployed, but this increment remains local-first: account authentication, encrypted remote sync, device registration and recovery drills are not wired end-to-end. Do not assume cloud backup or cross-device sync is active.
-
-Before real credentials are used: obtain green macOS CI, validate libsodium Swift C bindings and the Argon2id known-answer vector, run physical-device Face ID/AutoFill tests, implement remote sync, complete RLS cross-user tests and commission an independent cryptographic review. This is a security-sensitive prototype, not an audited password manager.
+Cloud account registration/sign-in and automatic sync orchestration still need to be connected to the app UI. Device registration, conflict resolution, tombstones, offline merge, RLS cross-user tests, recovery drills, physical-device Face ID/AutoFill tests and independent cryptographic review remain required. Do not use real credentials until these gates pass. This is a security-sensitive prototype, not an audited password manager.

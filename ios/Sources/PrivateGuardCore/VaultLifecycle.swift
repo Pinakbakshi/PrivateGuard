@@ -39,6 +39,12 @@ public struct VaultKDFProfile: Codable, Sendable, Equatable {
         case iterations
         case parallelism
     }
+
+    public init(memoryKiB: Int, iterations: Int, parallelism: Int) {
+        self.memoryKiB = memoryKiB
+        self.iterations = iterations
+        self.parallelism = parallelism
+    }
 }
 
 public struct VaultPasswordProfile: Codable, Sendable, Equatable {
@@ -52,6 +58,14 @@ public struct VaultPasswordProfile: Codable, Sendable, Equatable {
         case kdfSaltB64 = "kdf_salt_b64"
         case kdfParameters = "kdf_parameters"
         case profileVersion = "profile_version"
+    }
+
+    public init(kdfAlgorithm: String, kdfSaltB64: String,
+                kdfParameters: VaultKDFProfile, profileVersion: Int) {
+        self.kdfAlgorithm = kdfAlgorithm
+        self.kdfSaltB64 = kdfSaltB64
+        self.kdfParameters = kdfParameters
+        self.profileVersion = profileVersion
     }
 }
 
