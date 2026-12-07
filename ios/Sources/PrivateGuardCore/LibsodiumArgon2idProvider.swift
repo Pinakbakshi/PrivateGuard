@@ -21,10 +21,12 @@ public struct LibsodiumArgon2idProvider: Argon2idKeyDeriving {
         // libsodium's crypto_pwhash Argon2id interface uses a fixed one-lane
         // configuration. Reject any other lane count rather than silently changing it.
         guard parallelism == 1,
+              (16_384...262_144).contains(memoryKiB),
+              (1...10).contains(iterations),
               salt.count == Int(crypto_pwhash_saltbytes()),
-              password.count <= Int(crypto_pwhash_passwd_max()),
-              memoryKiB > 0,
-              iterations > 0 else {
+              !password.isEmpty,
+              password.count <= 1_024,
+              password.count <= Int(crypto_pwhash_passwd_max()) else {
             throw KeyDerivationError.invalidParameters
         }
 
