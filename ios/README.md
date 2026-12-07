@@ -1,56 +1,40 @@
-# PrivateGuard iOS implementation plan
+# PrivateGuard iOS app
 
-This directory defines the native iOS deliverable boundary. The Python vault module is a protocol reference, not code to embed in iOS.
+PrivateGuard includes a generated Xcode project specification for a native SwiftUI app and a separate Authentication Services Credential Provider Extension target.
 
-## Targets
-1. PrivateGuardApp (SwiftUI): master-password onboarding, vault list/search, credential create/edit, password generator, security center, device and recovery management, sync status.
-2. PrivateGuardAutoFill (Credential Provider Extension): Authentication Services extension that searches exact relying-party matches and returns selected credentials to the system.
+## Build on macOS
 
-## Required Apple integration
-- Enable the AutoFill Credential Provider capability for the extension target.
-- Implement ASCredentialProviderViewController lifecycle methods and return ASPasswordCredential only after explicit user selection and successful unlock.
-- Configure a dedicated Keychain access group shared by the app and extension.
-- Add NSFaceIDUsageDescription to the app and extension where required.
-- Use a Keychain item protected by SecAccessControl with biometryCurrentSet or userPresence, and kSecAttrAccessibleWhenUnlockedThisDeviceOnly.
-- Sign both targets with the correct App ID and provisioning profile. Test on physical devices; simulator testing does not validate Face ID or all extension behaviour.
+Requirements: Xcode 16+, iOS 17 SDK, Homebrew and XcodeGen.
 
-## Unlock flow
-1. First unlock requires master password. Use the integrated libsodium Argon2id provider; CryptoKit does not provide Argon2id natively. Do not write a custom KDF.
-2. Derive the password wrapping key using the versioned parameters in the vault profile and unwrap the VRK.
-3. Store only a device-local Keychain-protected copy/handle for the VRK. Face ID authorizes access to this Keychain item.
-4. If biometrics change, Keychain access is invalidated, the app is reinstalled, or the device is replaced, require master-password or recovery-key unlock again.
-5. On autofill, validate the relying-party domain, locate matching records using the keyed domain HMAC, ask the user to choose an account, authenticate, decrypt only that record, and complete the Authentication Services request.
-6. Handle cancellation, extension timeout, locked device, invalid metadata and unavailable network without falling back to plaintext or bypassing domain matching.
+```bash
+cd ios
+brew install xcodegen
+xcodegen generate --spec PrivateGuard.yml
+open PrivateGuard.xcodeproj
+```
 
-## Local/cloud data
-- Local database/cache stores ciphertext, nonce, wrapped DEK, encrypted profile envelopes and non-secret sync metadata.
-- Supabase receives only the same encrypted records plus keyed exact-match domain tokens.
-- Keep plaintext credential fields in memory only for the shortest possible interval. Do not log them or place them in analytics/crash breadcrumbs.
-- Use a dedicated Supabase Auth session and RLS. The service-role key must never be embedded in either iOS target.
+The GitHub Actions workflow generates the project and performs an unsigned iOS Simulator build. Configure your Apple Developer Team, App IDs, capabilities and provisioning profiles in Xcode before installing on a physical device or distributing through TestFlight/App Store.
 
-## Required device tests
-- First unlock, subsequent Face ID unlock, biometric enrollment change and explicit lock.
-- Autofill matching for exact host, subdomain policy, lookalike domain, IDN/punycode and HTTP-to-HTTPS cases.
-- Multiple accounts for one relying party.
-- Offline autofill from local encrypted cache.
-- Extension cancellation, timeout, app backgrounding and device lock.
-- Recovery on a second device and revoked-device sync.
+## Implemented in this increment
 
+- First-run vault creation with a 12-character minimum master password.
+- Argon2id key derivation and independent password/recovery envelopes.
+- Recovery key displayed once at vault creation; store it offline.
+- Master-password unlock and biometric Keychain unlock when biometrics are configured.
+- Per-record random DEK and CryptoKit AES-256-GCM encryption.
+- Local encrypted JSON cache with complete-file protection; credential titles and secrets are not written to disk.
+- Exact-host keyed HMAC index metadata.
+- Add and list login records. Payloads are decrypted only while unlocked.
 
-## iOS build workspace
+## Targets and security boundaries
 
-This directory contains a Swift Package core and app/extension source scaffolds:
-- `Package.swift`: iOS 17+ Swift Package manifest.
-- `Sources/PrivateGuardCore/VaultCrypto.swift`: CryptoKit AES-256-GCM.
-- `Sources/PrivateGuardCore/KeyDerivation.swift`: bounded Argon2id key-derivation contract.
-- `Sources/PrivateGuardCore/LibsodiumArgon2idProvider.swift`: libsodium Argon2id v1.3 provider, fixed to one lane for Python parity.
-- `Sources/PrivateGuardCore/VaultLifecycle.swift`: CryptoKit password/recovery key wrapping using the Python-compatible envelope format.
-- `Sources/PrivateGuardCore/CredentialCipher.swift`: per-record DEK encryption and wrapped-DEK envelope using CryptoKit AES-256-GCM.
-- `Sources/PrivateGuardCore/DeviceKeychain.swift`: biometric-gated device-only Keychain storage.
-- `Sources/PrivateGuardCore/DomainIndexer.swift`: HKDF-SHA256 and HMAC-SHA256 exact-host lookup tokens.
-- `Sources/PrivateGuardCore/VaultModels.swift`: typed credential models.
-- `Tests/PrivateGuardCoreTests`: authenticated-encryption tests.
-- `App/PrivateGuardApp.swift`: initial SwiftUI shell.
-- `AutoFill/PrivateGuardCredentialProviderViewController.swift`: Authentication Services lifecycle scaffold.
+- `PrivateGuard`: native SwiftUI application.
+- `PrivateGuardAutoFill`: Authentication Services extension target. Silent requests are deliberately rejected. Interactive selection and decryption are not enabled until the extension can securely share the encrypted repository and enforce relying-party matching.
+- Shared Keychain access group is declared for both targets. Configure matching App ID capabilities and signing.
+- Supabase URL and publishable key are public client configuration. Never add service-role keys or database passwords to the app.
 
-These are source foundations, not a complete signed iOS app. Remaining work includes an Xcode project with separate app and credential-provider extension targets, entitlements, a passing macOS/iOS build and known-answer test run, Supabase sync adapter, local encrypted database, full onboarding/unlock UI and physical-device tests. The AutoFill controller intentionally cancels silent requests until interactive unlock is implemented.
+## Backend and remaining gates
+
+The dedicated Supabase schema is deployed, but this increment remains local-first: account authentication, encrypted remote sync, device registration and recovery drills are not wired end-to-end. Do not assume cloud backup or cross-device sync is active.
+
+Before real credentials are used: obtain green macOS CI, validate libsodium Swift C bindings and the Argon2id known-answer vector, run physical-device Face ID/AutoFill tests, implement remote sync, complete RLS cross-user tests and commission an independent cryptographic review. This is a security-sensitive prototype, not an audited password manager.
