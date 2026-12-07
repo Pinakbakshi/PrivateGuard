@@ -1,6 +1,7 @@
 name: iOS Core
 
 on:
+  workflow_dispatch:
   push:
     branches: [main, "feature/**"]
     paths:
