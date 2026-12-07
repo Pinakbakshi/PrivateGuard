@@ -42,7 +42,11 @@ public actor LocalEncryptedVaultStore {
     }
 
     private func persist(_ items: [VaultStoredCredential]) throws {
-        try JSONEncoder().encode(items).write(to: fileURL,
-                                               options: [.atomic, .completeFileProtection])
+        let data = try JSONEncoder().encode(items)
+        #if os(iOS)
+        try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+        #else
+        try data.write(to: fileURL, options: [.atomic])
+        #endif
     }
 }
