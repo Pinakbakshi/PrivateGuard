@@ -96,3 +96,57 @@ final class VaultLifecycleTests: XCTestCase {
         XCTAssertTrue(json.contains("memory_kib"))
     }
 }
+
+
+private struct SyntheticCredentialFixture: Codable, Equatable {
+    let username: String
+    let password: String
+}
+
+final class CredentialCipherTests: XCTestCase {
+    func testCredentialEncryptDecryptAndFreshCiphertext() throws {
+        let rootKey = Data(repeating: 0x42, count: 32)
+        let payload = SyntheticCredentialFixture(
+            username: "synthetic@example.test",
+            password: "NEVER-USE-THIS-TEST-SECRET"
+        )
+        let first = try CredentialCipher.encrypt(payload, vaultRootKey: rootKey, credentialID: "test-credential")
+        let second = try CredentialCipher.encrypt(payload, vaultRootKey: rootKey, credentialID: "test-credential")
+
+        XCTAssertNotEqual(first.ciphertextB64, second.ciphertextB64)
+        XCTAssertFalse(String(data: try JSONEncoder().encode(first), encoding: .utf8)!.contains(payload.password))
+        let opened: SyntheticCredentialFixture = try CredentialCipher.decrypt(
+            first, vaultRootKey: rootKey, credentialID: "test-credential", as: SyntheticCredentialFixture.self
+        )
+        XCTAssertEqual(opened, payload)
+    }
+
+    func testPythonReferenceCiphertextCanBeDecryptedByCryptoKit() throws {
+        let rootKey = Data(0...31)
+        let fixture = EncryptedCredentialRecord(
+            nonceB64: "AAECAwQFBgcICQoL",
+            ciphertextB64: "J3Ao1C9HhY3RnOv8BAA/UWMcjCQPacd8VGG2lM/kuOwO8jBNemw3koUJntr26VnIXH2Fmy46lKjJU2DQB8DZMOYQFGINQuuqhYa/xIvm",
+            dekEnvelope: VaultKeyEnvelope(
+                nonceB64: "DA0ODxAREhMUFRYX",
+                wrappedKeyB64: "uN9L+1tT2nQfA2L+vaYIyGUy393CSA2do5vA29id/sWkUJs+C7CN3USP/VVOGSXs"
+            )
+        )
+        let opened: SyntheticCredentialFixture = try CredentialCipher.decrypt(
+            fixture, vaultRootKey: rootKey, credentialID: "interop-1", as: SyntheticCredentialFixture.self
+        )
+        XCTAssertEqual(opened.username, "sample@example.test")
+        XCTAssertEqual(opened.password, "synthetic-only")
+    }
+
+    func testCredentialRecordCannotBeOpenedUnderDifferentID() throws {
+        let rootKey = Data(repeating: 0x17, count: 32)
+        let record = try CredentialCipher.encrypt(
+            SyntheticCredentialFixture(username: "a@example.test", password: "fixture"),
+            vaultRootKey: rootKey,
+            credentialID: "credential-a"
+        )
+        XCTAssertThrowsError(try CredentialCipher.decrypt(
+            record, vaultRootKey: rootKey, credentialID: "credential-b", as: SyntheticCredentialFixture.self
+        ))
+    }
+}
