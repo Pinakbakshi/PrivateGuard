@@ -1,0 +1,59 @@
+name: PrivateGuard
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  PrivateGuardCore:
+    path: .
+targets:
+  PrivateGuard:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: PrivateGuardCore
+        product: PrivateGuardCore
+      - target: PrivateGuardAutoFill
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.privateguard.ios
+        PRODUCT_NAME: PrivateGuard
+        INFOPLIST_KEY_CFBundleDisplayName: PrivateGuard
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Unlock your encrypted PrivateGuard vault.
+        INFOPLIST_KEY_KEYCHAIN_ACCESS_GROUP: "$(AppIdentifierPrefix)app.privateguard.shared"
+        INFOPLIST_KEY_PRIVATEGUARD_SUPABASE_URL: "$(PRIVATEGUARD_SUPABASE_URL)"
+        INFOPLIST_KEY_PRIVATEGUARD_SUPABASE_PUBLISHABLE_KEY: "$(PRIVATEGUARD_SUPABASE_PUBLISHABLE_KEY)"
+        CODE_SIGN_ENTITLEMENTS: Config/PrivateGuard.entitlements
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+    configFiles:
+      Debug: Config/PrivateGuard.example.xcconfig
+      Release: Config/PrivateGuard.example.xcconfig
+  PrivateGuardAutoFill:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: AutoFill
+    dependencies:
+      - package: PrivateGuardCore
+        product: PrivateGuardCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.privateguard.ios.autofill
+        PRODUCT_NAME: PrivateGuardAutoFill
+        INFOPLIST_KEY_CFBundleDisplayName: PrivateGuard AutoFill
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Unlock PrivateGuard to fill the selected credential.
+        INFOPLIST_KEY_KEYCHAIN_ACCESS_GROUP: "$(AppIdentifierPrefix)app.privateguard.shared"
+        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.authentication-services-credential-provider-ui
+        INFOPLIST_KEY_NSExtension_NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).PrivateGuardCredentialProviderViewController"
+        CODE_SIGN_ENTITLEMENTS: Config/PrivateGuardAutoFill.entitlements
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGNING_ALLOWED: NO

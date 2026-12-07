@@ -1,0 +1,40 @@
+name: iOS Core
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "feature/**"]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-core.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-core.yml"
+
+jobs:
+  swift-package:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Swift and Xcode versions
+        run: |
+          swift --version
+          xcodebuild -version
+      - name: Resolve packages
+        working-directory: ios
+        run: swift package resolve
+      - name: Build core
+        working-directory: ios
+        run: swift build
+      - name: Run core tests
+        working-directory: ios
+        run: swift test
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate iOS app project
+        working-directory: ios
+        run: xcodegen generate --spec PrivateGuard.yml
+      - name: Build iOS app and AutoFill extension (unsigned)
+        working-directory: ios
+        run: xcodebuild -project PrivateGuard.xcodeproj -scheme PrivateGuard -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
