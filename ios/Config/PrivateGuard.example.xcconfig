@@ -1,0 +1,3 @@
+// Copy to PrivateGuard.xcconfig and keep the real file out of source control.
+PRIVATEGUARD_SUPABASE_URL = https://hyeoohqnsmqtlwdestbu.supabase.co
+PRIVATEGUARD_SUPABASE_PUBLISHABLE_KEY = REPLACE_WITH_SUPABASE_PUBLISHABLE_KEY
