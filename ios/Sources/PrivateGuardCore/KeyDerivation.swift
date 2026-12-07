@@ -6,6 +6,8 @@ public enum KeyDerivationError: Error, Equatable {
     case invalidParameters
     case invalidPasswordLength
     case invalidOutput
+    case sodiumInitializationFailed
+    case derivationFailed
 }
 
 /// Argon2id is deliberately an injected, audited provider.
