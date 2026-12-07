@@ -23,7 +23,7 @@ public struct DeviceKeychain {
         guard let access = SecAccessControlCreateWithFlags(
             nil,
             kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-            [.biometryCurrentSet, .privateKeyUsage],
+            [.biometryCurrentSet],
             &error
         ) else { throw DeviceKeychainError.accessControl }
 
