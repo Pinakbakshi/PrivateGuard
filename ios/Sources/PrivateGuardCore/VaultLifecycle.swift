@@ -157,9 +157,10 @@ public struct VaultLifecycle: Sendable {
     }
 
     public func recover(recoveryKey: String, envelope: VaultKeyEnvelope) throws -> Data {
-        guard let keyData = Data(base64Encoded: recoveryKey), keyData.count == 32 else {
+        guard var keyData = Data(base64Encoded: recoveryKey), keyData.count == 32 else {
             throw VaultLifecycleError.malformedEnvelope
         }
+        defer { keyData.resetBytes(in: 0..<keyData.count) }
         return try Self.unwrap(
             envelope,
             with: SymmetricKey(data: keyData),
