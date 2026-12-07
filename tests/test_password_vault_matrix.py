@@ -1,6 +1,8 @@
 """Encryption coverage matrix for every credential type supported by the vault."""
+import base64
+import hashlib
+import hmac
 import json
-import sqlite3
 
 import pytest
 from cryptography.exceptions import InvalidTag
@@ -72,7 +74,16 @@ def test_domain_index_hkdf_parameters_match_swift_implementation():
         info=b"privateguard:domain-index:v1",
     ).derive(root_key)
     assert _derive_index_key(root_key) == expected
-    assert domain_lookup_hmac(root_key, "Example.COM") == domain_lookup_hmac(root_key, "example.com.")
+    token = domain_lookup_hmac(root_key, "Example.COM")
+    expected_token = base64.b64encode(
+        hmac.new(expected, b"example.com", hashlib.sha256).digest()
+    ).decode("ascii")
+    assert token == expected_token
+    assert token == domain_lookup_hmac(root_key, "example.com.")
+    assert token != domain_lookup_hmac(bytes(reversed(range(32))), "example.com")
+    for invalid in ("https://example.com", "user@example.com", "example.com:443"):
+        with pytest.raises(ValueError):
+            domain_lookup_hmac(root_key, invalid)
 
 
 def test_local_database_stores_no_fixture_plaintext_for_all_types(tmp_path):
