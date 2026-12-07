@@ -84,15 +84,19 @@ public struct VaultLifecycle: Sendable {
         }
 
         let salt = Self.randomData(count: 16)
-        let rootKey = Self.randomData(count: 32)
-        let recoveryKey = Self.randomData(count: 32)
+        var rootKey = Self.randomData(count: 32)
+        defer { rootKey.resetBytes(in: 0..<rootKey.count) }
+        var recoveryKey = Self.randomData(count: 32)
+        defer { recoveryKey.resetBytes(in: 0..<recoveryKey.count) }
         let parameters = VaultKDFParameters.recommended
-        let passwordKeyData = try passwordDeriver.derive(
+        var passwordKeyData = try passwordDeriver.derive(
             password: masterPassword,
             salt: salt,
             parameters: parameters
         )
+        defer { passwordKeyData.resetBytes(in: 0..<passwordKeyData.count) }
         let passwordKey = SymmetricKey(data: passwordKeyData)
+        let recoveryKeyString = recoveryKey.base64EncodedString()
         let recoverySymmetricKey = SymmetricKey(data: recoveryKey)
 
         let profile = VaultPasswordProfile(
@@ -120,7 +124,7 @@ public struct VaultLifecycle: Sendable {
             profile: profile,
             passwordEnvelope: passwordEnvelope,
             recoveryEnvelope: recoveryEnvelope,
-            recoveryKey: recoveryKey.base64EncodedString()
+            recoveryKey: recoveryKeyString
         )
     }
 
@@ -139,11 +143,12 @@ public struct VaultLifecycle: Sendable {
               salt.count == 16 else {
             throw VaultLifecycleError.malformedProfile
         }
-        let passwordKeyData = try passwordDeriver.derive(
+        var passwordKeyData = try passwordDeriver.derive(
             password: masterPassword,
             salt: salt,
             parameters: parameters
         )
+        defer { passwordKeyData.resetBytes(in: 0..<passwordKeyData.count) }
         return try Self.unwrap(
             envelope,
             with: SymmetricKey(data: passwordKeyData),
