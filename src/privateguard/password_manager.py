@@ -5,6 +5,7 @@ vault root key for each operation; this class never persists it.
 """
 from __future__ import annotations
 import json
+import os
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -19,7 +20,7 @@ from .password_vault import (
 class LocalPasswordVault:
     def __init__(self, database_path: str | Path):
         self.path = str(database_path)
-        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        Path(self.path).parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         with self._connect() as db:
             db.execute("""
                 create table if not exists vault_state (
@@ -42,6 +43,10 @@ class LocalPasswordVault:
                 )
             """)
             db.execute("create index if not exists credentials_domain_idx on credentials(domain_lookup_hmac) where deleted_at is null")
+        try:
+            Path(self.path).chmod(0o600)
+        except OSError:
+            pass
 
     @contextmanager
     def _connect(self):
