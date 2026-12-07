@@ -139,3 +139,28 @@ MIT. See `LICENSE`.
 ## Portfolio context
 
 PrivateGuard is presented as a local-first security-sensitive prototype. Its security model and explicit non-goals above are part of the project documentation: it is not an independently audited security product and must not be treated as the only control protecting production secrets or regulated information.
+
+
+## Password Manager (new foundation)
+
+PrivateGuard is being extended into an iOS-first zero-knowledge password manager.
+The initial implementation foundation includes:
+
+- Client-side Argon2id master-password key derivation.
+- A random vault root key with independent password and offline recovery-key envelopes.
+- Per-credential random DEKs and AES-256-GCM authenticated encryption.
+- Credential-ID-bound associated data to prevent record swapping.
+- Keyed HMAC domain lookup tokens for exact-match AutoFill discovery without storing raw hostnames.
+- A Supabase migration with owner-scoped RLS, encrypted credential records, wrapped-key metadata, device/session records, recovery envelopes and append-only audit events.
+- Native iOS AutoFill architecture documented in [docs/PASSWORD_MANAGER_SECURITY.md](docs/PASSWORD_MANAGER_SECURITY.md).
+
+Install the new cryptography dependency and run tests:
+
+```bash
+pip install -e '.[test]'
+pytest -q
+```
+
+The Python vault module is a reference implementation and test target. The iOS app must implement the same versioned protocol with CryptoKit, Keychain access controls and Apple's Authentication Services Credential Provider Extension. The Supabase migration is intentionally not applied automatically: apply it only to a dedicated PrivateGuard Supabase project after reviewing the SQL and verifying the target project identity.
+
+Do not use this prototype to store real passwords until the native client, Supabase RLS, recovery workflow, iOS AutoFill extension and independent security review have passed.
