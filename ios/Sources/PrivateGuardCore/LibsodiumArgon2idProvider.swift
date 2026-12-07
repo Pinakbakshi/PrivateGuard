@@ -32,6 +32,7 @@ public struct LibsodiumArgon2idProvider: Argon2idKeyDeriving {
         guard !overflow else { throw KeyDerivationError.invalidParameters }
 
         var output = Data(count: 32)
+        let outputCount = output.count
         let status: Int32 = output.withUnsafeMutableBytes { outputBuffer in
             password.withUnsafeBytes { passwordBuffer in
                 salt.withUnsafeBytes { saltBuffer in
@@ -43,7 +44,7 @@ public struct LibsodiumArgon2idProvider: Argon2idKeyDeriving {
 
                     return crypto_pwhash(
                         outputBase,
-                        UInt64(output.count),
+                        UInt64(outputCount),
                         passwordBase,
                         UInt64(password.count),
                         saltBase,
