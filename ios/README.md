@@ -1,0 +1,37 @@
+# PrivateGuard iOS implementation plan
+
+This directory defines the native iOS deliverable boundary. The Python vault module is a protocol reference, not code to embed in iOS.
+
+## Targets
+1. PrivateGuardApp (SwiftUI): master-password onboarding, vault list/search, credential create/edit, password generator, security center, device and recovery management, sync status.
+2. PrivateGuardAutoFill (Credential Provider Extension): Authentication Services extension that searches exact relying-party matches and returns selected credentials to the system.
+
+## Required Apple integration
+- Enable the AutoFill Credential Provider capability for the extension target.
+- Implement ASCredentialProviderViewController lifecycle methods and return ASPasswordCredential only after explicit user selection and successful unlock.
+- Configure a dedicated Keychain access group shared by the app and extension.
+- Add NSFaceIDUsageDescription to the app and extension where required.
+- Use a Keychain item protected by SecAccessControl with biometryCurrentSet or userPresence, and kSecAttrAccessibleWhenUnlockedThisDeviceOnly.
+- Sign both targets with the correct App ID and provisioning profile. Test on physical devices; simulator testing does not validate Face ID or all extension behaviour.
+
+## Unlock flow
+1. First unlock requires master password. Use a vetted Argon2id implementation for Swift; CryptoKit does not provide Argon2id natively. Do not write a custom KDF.
+2. Derive the password wrapping key using the versioned parameters in the vault profile and unwrap the VRK.
+3. Store only a device-local Keychain-protected copy/handle for the VRK. Face ID authorizes access to this Keychain item.
+4. If biometrics change, Keychain access is invalidated, the app is reinstalled, or the device is replaced, require master-password or recovery-key unlock again.
+5. On autofill, validate the relying-party domain, locate matching records using the keyed domain HMAC, ask the user to choose an account, authenticate, decrypt only that record, and complete the Authentication Services request.
+6. Handle cancellation, extension timeout, locked device, invalid metadata and unavailable network without falling back to plaintext or bypassing domain matching.
+
+## Local/cloud data
+- Local database/cache stores ciphertext, nonce, wrapped DEK, encrypted profile envelopes and non-secret sync metadata.
+- Supabase receives only the same encrypted records plus keyed exact-match domain tokens.
+- Keep plaintext credential fields in memory only for the shortest possible interval. Do not log them or place them in analytics/crash breadcrumbs.
+- Use a dedicated Supabase Auth session and RLS. The service-role key must never be embedded in either iOS target.
+
+## Required device tests
+- First unlock, subsequent Face ID unlock, biometric enrollment change and explicit lock.
+- Autofill matching for exact host, subdomain policy, lookalike domain, IDN/punycode and HTTP-to-HTTPS cases.
+- Multiple accounts for one relying party.
+- Offline autofill from local encrypted cache.
+- Extension cancellation, timeout, app backgrounding and device lock.
+- Recovery on a second device and revoked-device sync.
