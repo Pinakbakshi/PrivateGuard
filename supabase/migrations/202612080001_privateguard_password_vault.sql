@@ -22,14 +22,14 @@ create table if not exists public.pg_vault_key_envelopes (
   wrapped_key_b64 text not null,
   metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
-  unique (user_id, purpose, key_version, id)
+  unique (user_id, id)
 );
 create table if not exists public.pg_vault_credentials (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   credential_type text not null check (credential_type in ('login','api_key','secure_note','card','identity','ssh_key','wifi','totp')),
   domain_lookup_hmac text,
-  key_envelope_id uuid not null references public.pg_vault_key_envelopes(id) on delete restrict,
+  key_envelope_id uuid not null,
   cipher_algorithm text not null default 'AES-256-GCM' check (cipher_algorithm = 'AES-256-GCM'),
   cipher_version integer not null default 1 check (cipher_version > 0),
   nonce_b64 text not null,
@@ -39,7 +39,10 @@ create table if not exists public.pg_vault_credentials (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz,
-  unique (user_id, id)
+  unique (user_id, id),
+  constraint pg_vault_credentials_owned_envelope_fk
+    foreign key (user_id, key_envelope_id)
+    references public.pg_vault_key_envelopes(user_id, id) on delete restrict
 );
 create index if not exists pg_vault_credentials_user_updated_idx
   on public.pg_vault_credentials(user_id, updated_at desc) where deleted_at is null;
@@ -62,14 +65,17 @@ create table if not exists public.pg_vault_devices (
 create table if not exists public.pg_vault_access_sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  device_id uuid references public.pg_vault_devices(id) on delete cascade,
+  device_id uuid,
   agent_id text not null,
   scopes text[] not null default '{}',
   token_hash text not null unique,
   expires_at timestamptz not null,
   revoked_at timestamptz,
   created_at timestamptz not null default now(),
-  check (expires_at > created_at)
+  check (expires_at > created_at),
+  constraint pg_vault_sessions_owned_device_fk
+    foreign key (user_id, device_id)
+    references public.pg_vault_devices(user_id, id) on delete cascade
 );
 create index if not exists pg_vault_sessions_user_expiry_idx
   on public.pg_vault_access_sessions(user_id, expires_at desc);
