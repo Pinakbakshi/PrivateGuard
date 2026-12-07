@@ -91,11 +91,12 @@ def _derive_index_key(root_key: bytes) -> bytes:
 
 def domain_lookup_hmac(root_key: bytes, domain: str) -> str:
     """Keyed exact-match token. Equality/frequency for a domain remains observable."""
-    normalized = domain.strip().lower().rstrip(".")
-    if not normalized or "/" in normalized or "@" in normalized:
-        raise ValueError("Provide a hostname, not a URL or email address")
-    return hmac.new(_derive_index_key(root_key), normalized.encode(),
-        hashlib.sha256).hexdigest()
+    normalized = domain.strip().lower().strip(".")
+    if not normalized or any(char in normalized for char in ("/", "@", ":")):
+        raise ValueError("Provide a hostname, not a URL, email address, or host:port")
+    # Match the iOS implementation: base64-encoded raw HMAC-SHA256 bytes.
+    return _b64(hmac.new(_derive_index_key(root_key), normalized.encode(),
+        hashlib.sha256).digest())
 
 def encrypt_credential(root_key: bytes, credential: dict[str, Any],
                        *, credential_id: str) -> dict[str, Any]:
