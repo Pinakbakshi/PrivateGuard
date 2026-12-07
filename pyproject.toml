@@ -4,13 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "privateguard"
-version = "0.1.0"
-description = "Local-first privacy gateway, file scanner, per-operation encryption and MCP tools"
+version = "0.2.0"
+description = "Local-first privacy gateway, password vault, per-operation encryption and MCP tools"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 dependencies = [
   "cryptography>=44.0.0,<47",
+  "argon2-cffi>=23.1.0,<26",
   "fastapi>=0.115,<1",
   "uvicorn[standard]>=0.34,<1",
   "mcp>=1.9,<2",
