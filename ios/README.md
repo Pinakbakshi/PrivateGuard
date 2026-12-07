@@ -15,7 +15,7 @@ This directory defines the native iOS deliverable boundary. The Python vault mod
 - Sign both targets with the correct App ID and provisioning profile. Test on physical devices; simulator testing does not validate Face ID or all extension behaviour.
 
 ## Unlock flow
-1. First unlock requires master password. Use a vetted Argon2id implementation for Swift; CryptoKit does not provide Argon2id natively. Do not write a custom KDF.
+1. First unlock requires master password. Use the integrated libsodium Argon2id provider; CryptoKit does not provide Argon2id natively. Do not write a custom KDF.
 2. Derive the password wrapping key using the versioned parameters in the vault profile and unwrap the VRK.
 3. Store only a device-local Keychain-protected copy/handle for the VRK. Face ID authorizes access to this Keychain item.
 4. If biometrics change, Keychain access is invalidated, the app is reinstalled, or the device is replaced, require master-password or recovery-key unlock again.
@@ -42,7 +42,10 @@ This directory defines the native iOS deliverable boundary. The Python vault mod
 This directory contains a Swift Package core and app/extension source scaffolds:
 - `Package.swift`: iOS 17+ Swift Package manifest.
 - `Sources/PrivateGuardCore/VaultCrypto.swift`: CryptoKit AES-256-GCM.
-- `Sources/PrivateGuardCore/KeyDerivation.swift`: explicit Argon2id provider interface; no insecure fallback.
+- `Sources/PrivateGuardCore/KeyDerivation.swift`: bounded Argon2id key-derivation contract.
+- `Sources/PrivateGuardCore/LibsodiumArgon2idProvider.swift`: libsodium Argon2id v1.3 provider, fixed to one lane for Python parity.
+- `Sources/PrivateGuardCore/VaultLifecycle.swift`: CryptoKit password/recovery key wrapping using the Python-compatible envelope format.
+- `Sources/PrivateGuardCore/CredentialCipher.swift`: per-record DEK encryption and wrapped-DEK envelope using CryptoKit AES-256-GCM.
 - `Sources/PrivateGuardCore/DeviceKeychain.swift`: biometric-gated device-only Keychain storage.
 - `Sources/PrivateGuardCore/DomainIndexer.swift`: HKDF-SHA256 and HMAC-SHA256 exact-host lookup tokens.
 - `Sources/PrivateGuardCore/VaultModels.swift`: typed credential models.
@@ -50,4 +53,4 @@ This directory contains a Swift Package core and app/extension source scaffolds:
 - `App/PrivateGuardApp.swift`: initial SwiftUI shell.
 - `AutoFill/PrivateGuardCredentialProviderViewController.swift`: Authentication Services lifecycle scaffold.
 
-These are source foundations, not a complete signed iOS app. Remaining work includes an Xcode project with separate app and credential-provider extension targets, entitlements, an audited Argon2id implementation, Supabase sync adapter, local encrypted database, full onboarding/unlock UI and physical-device tests. The AutoFill controller intentionally cancels silent requests until interactive unlock is implemented.
+These are source foundations, not a complete signed iOS app. Remaining work includes an Xcode project with separate app and credential-provider extension targets, entitlements, a passing macOS/iOS build and known-answer test run, Supabase sync adapter, local encrypted database, full onboarding/unlock UI and physical-device tests. The AutoFill controller intentionally cancels silent requests until interactive unlock is implemented.
